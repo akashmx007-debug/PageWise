@@ -2,6 +2,7 @@
 import os
 from typing import List, Literal, Optional
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -9,12 +10,22 @@ from pydantic import BaseModel
 from ingest import add_pdf_to_db
 from rag import answer_question, get_llm, load_vector_store
 
-app = FastAPI(title="Chat with Your Documents API", version="1.0.0")
+load_dotenv()  # reads .env locally; on the server the systemd EnvironmentFile provides the values
 
-# CORS: lets the React dev server (a different origin) call this API from the browser
+app = FastAPI(title="PageWise API", version="1.0.0")
+
+# CORS: browsers only let the frontend call this API if its origin is listed here.
+# ALLOWED_ORIGINS is a comma-separated list, e.g.
+#   https://pagewise.vercel.app,http://localhost:5173
+origins = [
+    o.strip()
+    for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[""],  # Vite's default dev address
+    allow_origins=origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
