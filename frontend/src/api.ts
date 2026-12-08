@@ -1,7 +1,6 @@
 import type { ChatRequest, ChatResponse, DocumentList, UploadResult } from "./types";
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "";
-
+const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 // One place that turns HTTP errors into readable messages.
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
