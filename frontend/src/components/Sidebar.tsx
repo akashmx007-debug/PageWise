@@ -1,0 +1,73 @@
+import { useRef } from "react";
+import type { UploadResult } from "../types";
+
+interface Props {
+  documents: string[];
+  results: UploadResult[];
+  uploading: boolean;
+  onUpload: (files: File[]) => void;
+}
+
+export default function Sidebar({ documents, results, uploading, onUpload }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) onUpload(files);
+    e.target.value = ""; // allow re-selecting the same file later
+  }
+
+  return (
+    <aside className="w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+      <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-slate-100">Documents</h2>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="application/pdf"
+        multiple
+        className="hidden"
+        onChange={handleChange}
+      />
+      <button
+        onClick={() => inputRef.current?.click()}
+        disabled={uploading}
+        className="w-full rounded-lg border-2 border-dashed border-slate-300 px-4 py-6 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+      >
+        {uploading ? "Uploading and indexing…" : "Click to upload PDFs"}
+      </button>
+
+      {results.length > 0 && (
+        <ul className="mt-3 space-y-1 text-xs">
+          {results.map((r, i) => (
+            <li
+              key={i}
+              className={
+                r.status === "error"
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-emerald-600 dark:text-emerald-400"
+              }
+            >
+              {r.filename}: {r.message}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3 className="mb-2 mt-6 text-sm font-medium text-slate-500 dark:text-slate-400">
+        Indexed files
+      </h3>
+      <ul className="space-y-2">
+        {documents.map((d) => (
+          <li key={d} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+            <span>📄</span>
+            <span className="break-all">{d}</span>
+          </li>
+        ))}
+        {documents.length === 0 && (
+          <li className="text-sm text-slate-400 dark:text-slate-500">No documents yet</li>
+        )}
+      </ul>
+    </aside>
+  );
+}

@@ -1,0 +1,108 @@
+# api.py
+import os
+from typing import List, Literal, Optional
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from ingest import add_pdf_to_db
+from rag import answer_question, get_llm, load_vector_store
+
+app = FastAPI(title="Chat with Your Documents API", version="1.0.0")
+
+# CORS: lets the React dev server (a different origin) call this API from the browser
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[""],  # Vite's default dev address
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Heavy objects are created once at startup, not on every request
+db = load_vector_store()
+llm = get_llm()
+os.makedirs("data", exist_ok=True)
+
+
+# ---------- Schemas (these become the Swagger docs AND the TypeScript types later) ----------
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
+
+class ChatRequest(BaseModel):
+    question: str
+    history: List[Message] = []
+    source: Optional[str] = None   # filename to restrict the search to
+
+
+class Source(BaseModel):
+    n: int
+    file: str
+    page: int
+    text: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: List[Source]
+
+
+class UploadResult(BaseModel):
+    filename: str
+    status: Literal["added", "already_indexed", "error"]
+    chunks_added: int = 0
+    message: str = ""
+
+
+class DocumentList(BaseModel):
+    documents: List[str]
+
+
+# ---------- Endpoints ----------
+@app.post("/chat", response_model=ChatResponse)
+def chat(req: ChatRequest):
+    """Ask a question about the indexed documents (with chat history for follow-ups)."""
+    if not req.question.strip():
+        raise HTTPException(status_code=400, detail="Question must not be empty")
+    try:
+        answer, sources = answer_question(
+    db, llm, req.question, [m.model_dump() for m in req.history],
+    os.path.basename(req.source) if req.source else None,
+)
+    except Exception as e:  # e.g. LLM rate limit or network problem
+        raise HTTPException(status_code=502, detail=f"LLM call failed: {e}")
+    return ChatResponse(answer=answer, sources=sources)
+
+
+@app.post("/upload", response_model=List[UploadResult])
+def upload(files: List[UploadFile] = File(...)):
+    """Upload one or more PDFs; each is chunked, embedded and stored."""
+    results = []
+    for f in files:
+        name = os.path.basename(f.filename or "")
+        if not name.lower().endswith(".pdf"):
+            results.append(UploadResult(filename=name, status="error",
+                                        message="Only PDF files are supported"))
+            continue
+        path = f"data/{name}"
+        with open(path, "wb") as out:
+            out.write(f.file.read())
+        try:
+            added = add_pdf_to_db(db, path)
+            if added:
+                results.append(UploadResult(filename=name, status="added", chunks_added=added))
+            else:
+                results.append(UploadResult(filename=name, status="already_indexed"))
+        except ValueError as e:  # scanned PDF with no text
+            results.append(UploadResult(filename=name, status="error", message=str(e)))
+    return results
+
+
+@app.get("/documents", response_model=DocumentList)
+def documents():
+    """List the files currently indexed."""
+    metas = db.get(include=["metadatas"])["metadatas"]
+    names = sorted({os.path.basename(m["source"]) for m in metas if m and "source" in m})
+    return DocumentList(documents=names)

@@ -1,0 +1,8 @@
+venv/
+.env
+chroma_db/
+__pycache__/
+data/
+extracted.txt
+chunks.txt
+node_modules/
