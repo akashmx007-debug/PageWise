@@ -1,6 +1,8 @@
 const SUGGESTIONS = [
   "Give me a short summary of this document",
-  "What are the key points?",
+  "What are the main challenges of retrieval-augmented generation?",
+  "What is the difference between dense and sparse retrieval?",
+  "What applications of RAG are discussed?",
 ];
 
 export default function EmptyState({ onPick }: { onPick: (q: string) => void }) {
