@@ -14,12 +14,43 @@ export default function App() {
   const [uploadResults, setUploadResults] = useState<UploadResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [warming, setWarming] = useState(true); // backend waking up / indexing sample
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const { theme, toggle } = useTheme();
 
+  // Poll until the backend answers with at least one document (or give up after ~5 min)
   useEffect(() => {
-    getDocuments().then(setDocuments).catch(() => {});
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let attempts = 0;
+
+    const poll = async () => {
+      attempts += 1;
+      try {
+        const docs = await getDocuments();
+        if (cancelled) return;
+        setDocuments(docs);
+        if (docs.length > 0) {
+          setWarming(false);
+          return;
+        }
+      } catch {
+        // backend still waking up, keep trying
+      }
+      if (cancelled) return;
+      if (attempts >= 60) {
+        setWarming(false); // never leave the banner stuck
+        return;
+      }
+      timer = setTimeout(poll, 5000);
+    };
+
+    poll();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,6 +106,7 @@ export default function App() {
     try {
       setUploadResults(await uploadFiles(files));
       setDocuments(await getDocuments());
+      setWarming(false);
     } catch (err) {
       const text = err instanceof Error ? err.message : "Upload failed";
       setUploadResults([{ filename: "Upload", status: "error", chunks_added: 0, message: text }]);
@@ -129,6 +161,17 @@ export default function App() {
           </div>
         </header>
 
+        {warming && (
+          <div className="mx-6 mt-4 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200">
+            <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
+            <span>
+              Waking up the server and indexing the sample document. This can take a few
+              minutes on first load. You can ask questions once rag_survey.pdf appears in
+              the sidebar.
+            </span>
+          </div>
+        )}
+
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
           {messages.length === 0 && !loading ? (
             <EmptyState onPick={handleSend} />
@@ -150,7 +193,7 @@ export default function App() {
           <div ref={bottomRef} />
         </div>
 
-        <ChatInput onSend={handleSend} disabled={loading} />
+        <ChatInput onSend={handleSend} disabled={loading || warming} />
       </main>
     </div>
   );
