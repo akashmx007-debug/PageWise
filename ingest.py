@@ -1,19 +1,84 @@
 # ingest.py
-from functools import lru_cache
-from langchain_experimental.text_splitter import SemanticChunker
-import shutil
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_chroma import Chroma
 import os
 import re
+import shutil
+import time
+from functools import lru_cache
+
+from dotenv import load_dotenv
+from langchain_chroma import Chroma
+from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_experimental.text_splitter import SemanticChunker
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+load_dotenv()  # reads .env locally; on a server the platform's env vars are used
 
 DB_DIR = "chroma_db"
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+# Semantic chunking embeds every sentence, which is too many API calls for the free tier.
+# Off by default; set SEMANTIC_CHUNKING=1 in .env to turn it on.
+USE_SEMANTIC = os.getenv("SEMANTIC_CHUNKING", "0") == "1"
 
 
+# ---------------------------------------------------------------- embeddings
+class ThrottledEmbeddings(Embeddings):
+    """Wraps an embeddings object, stays under the free-tier 100 requests/minute limit,
+    and retries on rate-limit errors and network hiccups."""
+
+    TRANSIENT = ("429", "resource_exhausted", "disconnected", "timed out", "timeout",
+                 "unavailable", "503", "connection")
+
+    def __init__(self, inner, per_minute=80):
+        self.inner = inner
+        self.per_minute = per_minute
+        self.sent = []  # timestamps of recently embedded texts
+
+    def _wait_for_budget(self, n):
+        while True:
+            now = time.time()
+            self.sent = [t for t in self.sent if now - t < 60]
+            if len(self.sent) + n <= self.per_minute:
+                break
+            time.sleep(max(60 - (now - self.sent[0]) + 0.5, 1))
+        self.sent.extend([time.time()] * n)
+
+    def _call(self, fn, arg, tries=6):
+        for attempt in range(tries):
+            try:
+                return fn(arg)
+            except Exception as e:
+                msg = str(e).lower()
+                retryable = any(t in msg for t in self.TRANSIENT)
+                if retryable and attempt < tries - 1:
+                    wait = min(10 * (attempt + 1), 60)
+                    print(f"  embedding call failed ({type(e).__name__}), retrying in {wait}s...")
+                    time.sleep(wait)
+                else:
+                    raise
+
+    def embed_documents(self, texts):
+        out = []
+        for i in range(0, len(texts), 10):
+            batch = texts[i : i + 10]
+            self._wait_for_budget(len(batch))
+            out.extend(self._call(self.inner.embed_documents, batch))
+        return out
+
+    def embed_query(self, text):
+        self._wait_for_budget(1)
+        return self._call(self.inner.embed_query, text)
+
+
+@lru_cache(maxsize=1)
+def get_embeddings():
+    """One shared instance per process, so the rate budget is tracked in one place."""
+    return ThrottledEmbeddings(GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001"))
+
+
+# ------------------------------------------------------------------- loading
 def load_pdf(path):
     """Read a PDF and return one Document per page."""
     return PyPDFLoader(path).load()
@@ -38,28 +103,25 @@ def split_sections(text):
     return sections
 
 
-@lru_cache(maxsize=1)
-def _shared_embeddings():
-    """Load the embedding model once and reuse it for semantic splitting."""
-    return get_embeddings()
-
-
+# ------------------------------------------------------------------ chunking
 def semantic_split(text, max_chars=700):
-    """Level 2: split a section where the meaning shifts (embedding similarity drops)."""
-    if len(text) <= 300:                      # tiny sections: nothing to split
-        return [text]
+    """Level 2: small child chunks inside a section.
+    Uses semantic splitting only if enabled; otherwise a recursive splitter."""
+    fallback = RecursiveCharacterTextSplitter(chunk_size=max_chars, chunk_overlap=80)
+    if not USE_SEMANTIC or len(text) <= 300:
+        return fallback.split_text(text)
+
     chunker = SemanticChunker(
-        _shared_embeddings(),
+        get_embeddings(),
         breakpoint_threshold_type="percentile",
         breakpoint_threshold_amount=80,       # lower = more splits, higher = fewer
     )
     try:
         pieces = chunker.split_text(text)
     except Exception:
-        return [text]
+        return fallback.split_text(text)
 
     # Safety net: a semantic piece can still be huge (e.g. text with no sentence punctuation)
-    fallback = RecursiveCharacterTextSplitter(chunk_size=max_chars, chunk_overlap=80)
     safe = []
     for p in pieces:
         safe.extend(fallback.split_text(p) if len(p) > max_chars else [p])
@@ -67,7 +129,7 @@ def semantic_split(text, max_chars=700):
 
 
 def split_into_chunks(pages, max_parent=3000, min_chars=50, min_child=30):
-    """Hierarchical: parent = section, child = semantic piece inside it."""
+    """Hierarchical: parent = section, child = small piece inside it."""
     parent_splitter = RecursiveCharacterTextSplitter(chunk_size=max_parent, chunk_overlap=0)
     chunks = []
 
@@ -98,10 +160,8 @@ def split_into_chunks(pages, max_parent=3000, min_chars=50, min_child=30):
 
     return chunks
 
-def get_embeddings():
-    return HuggingFaceEmbeddings(model_name=EMBED_MODEL)
 
-
+# ------------------------------------------------------------------ database
 def build_vector_store(chunks):
     """Embed every chunk and save the vectors to disk in ChromaDB."""
     shutil.rmtree(DB_DIR, ignore_errors=True)  # start clean so reruns don't duplicate
@@ -110,6 +170,8 @@ def build_vector_store(chunks):
         embedding=get_embeddings(),
         persist_directory=DB_DIR,
     )
+
+
 def add_pdf_to_db(db, path):
     """Add one PDF to an existing vector store.
     Returns the number of chunks added (0 if this file is already indexed).
@@ -119,8 +181,13 @@ def add_pdf_to_db(db, path):
     chunks = split_into_chunks(load_pdf(path))
     if not chunks:
         raise ValueError("No readable text found (scanned PDF?)")
-    db.add_documents(chunks)
+    try:
+        db.add_documents(chunks)
+    except Exception:
+        db.delete(where={"source": path})       # remove any partial chunks, then report the error
+        raise
     return len(chunks)
+
 
 if __name__ == "__main__":
     pages = load_pdf("data/NIC SciB.pdf")

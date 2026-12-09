@@ -1,7 +1,8 @@
 # api.py
 import os
 from typing import List, Literal, Optional
-
+import shutil
+import threading
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,6 +36,23 @@ db = load_vector_store()
 llm = get_llm()
 os.makedirs("data", exist_ok=True)
 
+def seed_samples():
+    """On a fresh/empty index (e.g. after Render wakes up), index the bundled sample PDFs."""
+    try:
+        if db.get(limit=1)["ids"]:
+            return
+        os.makedirs("data", exist_ok=True)
+        if not os.path.isdir("sample_data"):
+            return
+        for name in os.listdir("sample_data"):
+            if name.lower().endswith(".pdf"):
+                shutil.copy(f"sample_data/{name}", f"data/{name}")
+                add_pdf_to_db(db, f"data/{name}")
+                print("Seeded sample:", name)
+    except Exception as e:
+        print("Seeding failed:", e)
+
+threading.Thread(target=seed_samples, daemon=True).start()
 
 # ---------- Schemas (these become the Swagger docs AND the TypeScript types later) ----------
 class Message(BaseModel):

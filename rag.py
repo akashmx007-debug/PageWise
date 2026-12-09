@@ -22,10 +22,19 @@ def get_llm():
     return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL"), temperature=0)
 
 
-def retrieve(db, question, k=12, margin=0.35, hard_limit=1.4, source=None, max_parents=3):
+# Retrieval tuning (calibrated for Gemini embeddings, where distances are tightly packed)
+HARD_LIMIT = 0.8   # raw best distance worse than this -> "not found"
+MARGIN = 0.10         # keep chunks within this distance of the best one
+HEADING_BONUS = 0.10  # reward for a section title matching a question word
+
+def retrieve(db, question, k=12, source=None, max_parents=3):
     flt = {"source": f"data/{source}"} if source else None
     results = db.similarity_search_with_score(question, k=k, filter=flt)
     if not results:
+        return []
+
+    raw_best = min(score for _, score in results)
+    if raw_best > HARD_LIMIT:          # nothing in the documents is close enough
         return []
 
     q_words = {w.rstrip("s") for w in re.findall(r"[a-z]+", question.lower()) if len(w) > 3}
@@ -33,14 +42,12 @@ def retrieve(db, question, k=12, margin=0.35, hard_limit=1.4, source=None, max_p
     adjusted = []
     for doc, score in results:
         section = (doc.metadata.get("section") or "").lower()
-        bonus = 0.5 if any(w in section for w in q_words) else 0.0
+        bonus = HEADING_BONUS if any(w in section for w in q_words) else 0.0
         adjusted.append((doc, score - bonus))
     adjusted.sort(key=lambda x: x[1])
 
     best = adjusted[0][1]
-    if best > hard_limit:
-        return []
-    selected = [(doc, s) for doc, s in adjusted if s <= best + margin]
+    selected = [(doc, s) for doc, s in adjusted if s <= best + MARGIN]
 
     # Hierarchical step: swap each matched child for its parent section (deduplicated)
     parents, seen = [], set()
@@ -52,7 +59,6 @@ def retrieve(db, question, k=12, margin=0.35, hard_limit=1.4, source=None, max_p
         text = doc.metadata.get("parent_text") or doc.page_content
         parents.append((Document(page_content=text, metadata=doc.metadata), s))
     return parents[:max_parents]
-
 
 def format_context(results):
     """One text block, each chunk labelled with its source and page."""
