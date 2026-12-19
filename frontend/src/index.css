@@ -4,3 +4,95 @@
 .dark {
   color-scheme: dark;
 }
+
+/* PageWise cohesive background system */
+.pagewise-sidebar-bg {
+  background-color: #f4f9ff;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(244, 249, 255, 0.35) 55%,
+      rgba(235, 245, 255, 0.28) 100%
+    ),
+    url("/assets/sidebar-bg.png");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+.dark .pagewise-sidebar-bg {
+  background-color: #1e293b;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0.88) 0%,
+      rgba(30, 41, 59, 0.84) 55%,
+      rgba(15, 23, 42, 0.82) 100%
+    ),
+    url("/assets/sidebar-bg.png");
+}
+
+.pagewise-header-bg {
+  background-color: #f5faff;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(245, 250, 255, 0.38) 50%,
+      rgba(238, 247, 255, 0.32) 100%
+    ),
+    url("/assets/header-bg.png");
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+
+.dark .pagewise-header-bg {
+  background-color: #1e293b;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.90) 0%,
+      rgba(30, 41, 59, 0.84) 55%,
+      rgba(15, 23, 42, 0.82) 100%
+    ),
+    url("/assets/header-bg.png");
+}
+
+.pagewise-workspace-bg {
+  background-color: #f4f9ff;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(248, 251, 255, 0.18) 50%,
+      rgba(240, 247, 255, 0.24) 100%
+    ),
+    url("/assets/workspace-bg.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+.dark .pagewise-workspace-bg {
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0.88) 0%,
+      rgba(15, 23, 42, 0.82) 50%,
+      rgba(15, 23, 42, 0.86) 100%
+    ),
+    url("/assets/workspace-bg.png");
+}
+
+@media (max-width: 768px) {
+  .pagewise-header-bg {
+    background-position: center center;
+  }
+
+  .pagewise-workspace-bg {
+    background-position: center bottom;
+  }
+}

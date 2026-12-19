@@ -124,8 +124,8 @@ export default function App() {
         onUpload={handleUpload}
       />
 
-      <main className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-800">
+      <main className="pagewise-workspace-bg flex flex-1 flex-col">
+        <header className="pagewise-header-bg flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
           <div>
             <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">PageWise</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">

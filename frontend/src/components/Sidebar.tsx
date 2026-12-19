@@ -18,7 +18,7 @@ export default function Sidebar({ documents, results, uploading, onUpload }: Pro
   }
 
   return (
-    <aside className="w-72 shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+    <aside className="pagewise-sidebar-bg w-72 shrink-0 overflow-y-auto border-r border-slate-200 p-4 dark:border-slate-700">
       <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-slate-100">Documents</h2>
 
       <input
