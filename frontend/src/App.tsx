@@ -15,6 +15,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [warming, setWarming] = useState(true); // backend waking up / indexing sample
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const { theme, toggle } = useTheme();
@@ -116,27 +117,41 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-100 dark:bg-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-slate-100 dark:bg-slate-900">
       <Sidebar
         documents={documents}
         results={uploadResults}
         uploading={uploading}
         onUpload={handleUpload}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
-      <main className="pagewise-workspace-bg flex flex-1 flex-col">
-        <header className="pagewise-header-bg flex items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-700">
-          <div>
-            <h1 className="text-xl font-semibold text-slate-800 dark:text-slate-100">PageWise</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Chat with your documents · answers cite the page
-            </p>
+      <main className="pagewise-workspace-bg flex min-w-0 flex-1 flex-col">
+        <header className="pagewise-header-bg flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:gap-4 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open documents menu"
+              className="shrink-0 rounded-lg border border-slate-300 bg-white/80 px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
+            >
+              ☰
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-semibold text-slate-800 dark:text-slate-100 sm:text-xl">
+                PageWise
+              </h1>
+              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                Chat with your documents · answers cite the page
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex w-full items-center gap-2 sm:w-auto sm:gap-4">
             <select
               value={selectedDoc}
               onChange={(e) => setSelectedDoc(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"
+              className="min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 sm:flex-none sm:px-3 sm:py-1"
             >
               <option value="">All documents</option>
               {documents.map((d) => (
@@ -147,14 +162,14 @@ export default function App() {
             </select>
             <button
               onClick={() => setMessages([])}
-              className="text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+              className="shrink-0 whitespace-nowrap text-xs text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 sm:text-sm"
             >
               Clear chat
             </button>
             <button
               onClick={toggle}
               aria-label="Toggle dark mode"
-              className="rounded-lg border border-slate-300 px-3 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700 sm:px-3 sm:py-1 sm:text-sm"
             >
               {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
             </button>
@@ -162,7 +177,7 @@ export default function App() {
         </header>
 
         {warming && (
-          <div className="mx-6 mt-4 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200">
+          <div className="mx-4 mt-3 flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200 sm:mx-6 sm:mt-4 sm:px-4 sm:py-3 sm:text-sm">
             <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
             <span>
               Waking up the server and indexing the sample document. This can take a few
@@ -172,7 +187,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {messages.length === 0 && !loading ? (
             <EmptyState onPick={handleSend} />
           ) : (

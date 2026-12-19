@@ -7,7 +7,7 @@ const SUGGESTIONS = [
 
 export default function EmptyState({ onPick }: { onPick: (q: string) => void }) {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-2 text-center sm:min-h-[60vh]">
       <h2 className="text-xl font-semibold text-gray-800 dark:text-slate-100">
         Chat with your documents
       </h2>

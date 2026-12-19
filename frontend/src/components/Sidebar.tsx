@@ -6,9 +6,18 @@ interface Props {
   results: UploadResult[];
   uploading: boolean;
   onUpload: (files: File[]) => void;
+  open?: boolean;
+  onClose?: () => void;
 }
 
-export default function Sidebar({ documents, results, uploading, onUpload }: Props) {
+export default function Sidebar({
+  documents,
+  results,
+  uploading,
+  onUpload,
+  open = false,
+  onClose,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -18,8 +27,32 @@ export default function Sidebar({ documents, results, uploading, onUpload }: Pro
   }
 
   return (
-    <aside className="pagewise-sidebar-bg w-72 shrink-0 overflow-y-auto border-r border-slate-200 p-4 dark:border-slate-700">
-      <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-slate-100">Documents</h2>
+    <>
+      {/* Mobile backdrop */}
+      {open && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[1px] md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`pagewise-sidebar-bg fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] shrink-0 overflow-y-auto border-r border-slate-200 p-4 transition-transform duration-200 ease-out dark:border-slate-700 md:static md:z-auto md:max-w-none md:translate-x-0 ${
+          open ? "translate-x-0 shadow-xl" : "-translate-x-full"
+        }`}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Documents</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close documents menu"
+            className="rounded-lg px-2 py-1 text-lg leading-none text-slate-500 hover:bg-slate-200/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 md:hidden"
+          >
+            ×
+          </button>
+        </div>
 
       <input
         ref={inputRef}
@@ -68,6 +101,7 @@ export default function Sidebar({ documents, results, uploading, onUpload }: Pro
           <li className="text-sm text-slate-400 dark:text-slate-500">No documents yet</li>
         )}
       </ul>
-    </aside>
+      </aside>
+    </>
   );
 }
