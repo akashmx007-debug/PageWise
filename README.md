@@ -9,9 +9,11 @@ PageWise is a Retrieval-Augmented Generation (RAG) app. Upload PDFs, ask questio
 
 > The demo runs on free hosting. If it has been idle, the server takes about a minute to wake up and a few more minutes to index the sample paper. The UI shows a banner while this happens.
 
-<!-- Add a screenshot or GIF here:
-![PageWise screenshot](docs/screenshot.png)
--->
+![PageWise chat interface with page-level source citations](docs/screenshot-chat-light.jpg)
+
+| Home screen (Light mode) | Dark mode |
+| :---: | :---: |
+| ![PageWise home screen](docs/screenshot-home.jpg) | ![PageWise dark mode](docs/screenshot-dark.jpg) |
 
 ---
 
