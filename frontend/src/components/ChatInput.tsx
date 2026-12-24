@@ -1,39 +1,78 @@
-import { useState } from "react";
+import { useLayoutEffect, type Ref, type RefObject } from "react";
+import { Button } from "./Button";
 
 interface Props {
+  value: string;
+  onChange: (text: string) => void;
   onSend: (question: string) => void;
-  disabled: boolean;
+  placeholder: string;
+  disabled: boolean; // nothing to ask yet
+  busy: boolean; // a question is already being answered
+  inputRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-export default function ChatInput({ onSend, disabled }: Props) {
-  const [text, setText] = useState("");
+export default function ChatInput({
+  value,
+  onChange,
+  onSend,
+  placeholder,
+  disabled,
+  busy,
+  inputRef,
+}: Props) {
+  // Grow with the text, up to the max height set below
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [value, inputRef]);
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const question = text.trim();
-    if (!question || disabled) return;
+  function submit() {
+    const question = value.trim();
+    if (!question || disabled || busy) return;
     onSend(question);
-    setText("");
   }
 
   return (
     <form
-      onSubmit={submit}
-      className="flex gap-2 border-t border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800 sm:gap-3 sm:p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className={`flex items-end gap-2.5 rounded-[13px] border-[1.5px] bg-panel py-1.5 pr-1.5 pl-4.5 ${
+        disabled ? "border-line-strong" : "border-ink-3 focus-within:border-ink"
+      }`}
     >
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Ask a question about your documents…"
-        className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4"
+      <label htmlFor="question" className="sr-only">
+        Your question
+      </label>
+      <textarea
+        id="question"
+        ref={inputRef as Ref<HTMLTextAreaElement>}
+        rows={1}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        enterKeyHint="send"
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          // Shift+Enter starts a new line. isComposing: Enter is picking a word in an input method.
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submit();
+          }
+        }}
+        className="max-h-40 min-w-0 flex-1 resize-none bg-transparent py-2.25 text-[16.5px]/6 outline-none placeholder:text-ink-3 disabled:cursor-not-allowed"
       />
-      <button
+      <Button
         type="submit"
-        disabled={disabled || !text.trim()}
-        className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
+        variant="solid"
+        disabled={disabled || busy || !value.trim()}
+        className="px-5"
       >
-        Send
-      </button>
+        Ask
+      </Button>
     </form>
   );
 }

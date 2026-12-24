@@ -111,8 +111,15 @@ class UploadResult(BaseModel):
     message: str = ""
 
 
+class DocumentInfo(BaseModel):
+    name: str
+    pages: Optional[int] = None  # total pages in the PDF, when the loader recorded it
+    passages: int = 0            # chunks stored for this file
+
+
 class DocumentList(BaseModel):
     documents: List[str]
+    details: List[DocumentInfo] = []  # same files, same order, with counts
 
 
 # ---------- Endpoints ----------
@@ -179,5 +186,13 @@ def upload(files: List[UploadFile] = File(...)):
 def documents():
     """List the files currently indexed."""
     metas = db.get(include=["metadatas"])["metadatas"]
-    names = sorted({os.path.basename(m["source"]) for m in metas if m and "source" in m})
-    return DocumentList(documents=names)
+    found = {}
+    for m in metas:
+        if not m or "source" not in m:
+            continue
+        name = os.path.basename(m["source"])
+        info = found.setdefault(name, DocumentInfo(name=name))
+        info.passages += 1
+        info.pages = info.pages or m.get("total_pages")
+    names = sorted(found)
+    return DocumentList(documents=names, details=[found[n] for n in names])

@@ -1,4 +1,6 @@
 // These mirror the Pydantic models in api.py. If the backend changes, TypeScript tells us.
+import type { ParsedAnswer } from "./lib/citations";
+
 export type Role = "user" | "assistant";
 
 export interface Source {
@@ -31,15 +33,36 @@ export interface UploadResult {
   message: string;
 }
 
-export interface DocumentList {
-  documents: string[];
+export interface DocumentInfo {
+  name: string;
+  pages?: number | null;
+  passages?: number;
 }
 
-// Frontend-only shape for one message on screen
-export interface ChatMessage {
+export interface DocumentList {
+  documents: string[];
+  details?: DocumentInfo[]; // missing when the API is older than this frontend
+}
+
+// ---------- Frontend only ----------
+
+/** One question and what came back for it. */
+export interface Turn {
   id: string;
-  role: Role;
-  content: string;
-  sources?: Source[];
-  isError?: boolean;
+  question: string;
+  scope: string; // file name, or "" for all documents
+  status: "pending" | "done" | "notFound" | "stopped" | "error";
+  text?: string; // the answer exactly as the model wrote it
+  answer?: ParsedAnswer;
+  error?: { title: string; message: string };
+}
+
+/** One file on its way into the library. */
+export interface Upload {
+  id: string;
+  name: string;
+  size: number;
+  status: "waiting" | "uploading" | "indexing" | "added" | "already_indexed" | "error";
+  progress: number; // 0 to 1, while uploading
+  message: string;
 }

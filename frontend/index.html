@@ -4,7 +4,27 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>PageWise: ask a document, see the page</title>
+    <meta
+      name="description"
+      content="Ask your PDFs questions in plain English. Every answer links to the page it came from."
+    />
+    <script>
+      // Set the theme before the first paint, so dark mode doesn't flash white. Same rule as useTheme.ts.
+      try {
+        const saved = localStorage.getItem("theme");
+        const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      } catch {
+        /* storage is blocked: useTheme decides */
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Literata:opsz,wght@7..72,400..600&display=swap"
+    />
   </head>
   <body>
     <div id="root"></div>
