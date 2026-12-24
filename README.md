@@ -7,9 +7,9 @@ PageWise is a Retrieval-Augmented Generation (RAG) app. Upload PDFs, ask questio
 **Live demo:** https://page-wise-gamma.vercel.app
 **API docs (Swagger):** https://pagewise-m8y3.onrender.com/docs
 
-> The demo runs on free hosting. If it has been idle, the server takes about a minute to wake up. The UI shows a banner while this happens, and the sample paper is ready to query as soon as it clears.
+> The demo runs on free hosting. If it has been idle, the server takes about a minute to wake up. The welcome screen says so while you wait, and the sample paper appears in the library once the server is up.
 
-![PageWise chat interface with page-level source citations](docs/screenshot-chat-light.jpg)
+![An answer in PageWise with the cited passage open beside it and the matching lines highlighted](docs/screenshot-chat-light.jpg)
 
 | Home screen (Light mode) | Dark mode |
 | :---: | :---: |
@@ -20,13 +20,13 @@ PageWise is a Retrieval-Augmented Generation (RAG) app. Upload PDFs, ask questio
 ## Features
 
 - **PDF upload and indexing**: extract text page by page, chunk it, embed it, and store it in ChromaDB.
-- **Cited answers**: each answer lists the source file and page, with the retrieved passage expandable.
+- **Cited answers**: every citation links to its page and opens the retrieved passage beside the answer, with the lines closest to the claim highlighted.
 - **Hierarchical chunking** (small-to-big): small chunks are searched, the larger parent section is sent to the LLM for context.
 - **Structure-aware splitting**: detects ALL-CAPS section headings and prefixes each chunk with `[file | SECTION]`.
 - **Follow-up questions**: chat history is condensed into a standalone question before retrieval.
 - **"Not found" safeguard**: a distance threshold plus a strict prompt make the model say it could not find the answer instead of guessing.
 - **Per-document filter**: search all documents or just one.
-- **UI**: React chat with Markdown rendering, a Stop button, copy button, dark/light mode, and a warm-up banner.
+- **UI**: React app with Markdown answers, a library with drag-and-drop upload and progress for each file, Stop and copy buttons, light and dark themes, and a layout for phones.
 
 ---
 
@@ -168,7 +168,7 @@ The sample paper ships already indexed in `prebuilt_db/`. On startup the API cop
 
 - Evaluation set with retrieval hit-rate and answer-quality metrics
 - Streaming responses (SSE)
-- Delete-document endpoint and drag-and-drop upload
+- Delete-document endpoint
 - Persistent vector storage and rate limiting
 - OCR for scanned documents
 
