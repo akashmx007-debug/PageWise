@@ -7,7 +7,7 @@ PageWise is a Retrieval-Augmented Generation (RAG) app. Upload PDFs, ask questio
 **Live demo:** https://page-wise-gamma.vercel.app
 **API docs (Swagger):** https://pagewise-m8y3.onrender.com/docs
 
-> The demo runs on free hosting. If it has been idle, the server takes about a minute to wake up and a few more minutes to index the sample paper. The UI shows a banner while this happens.
+> The demo runs on free hosting. If it has been idle, the server takes about a minute to wake up. The UI shows a banner while this happens, and the sample paper is ready to query as soon as it clears.
 
 ![PageWise chat interface with page-level source citations](docs/screenshot-chat-light.jpg)
 
@@ -140,7 +140,7 @@ Never commit `.env`. Use a separate API key for the deployed app.
   - Root directory: `frontend`
   - Env: `VITE_API_URL` pointing at the Render URL. Redeploy after changing it, because Vite embeds it at build time.
 
-On startup the API indexes the sample paper in `sample_data/` in a background thread, so the demo has something to query.
+The sample paper ships already indexed in `prebuilt_db/`. On startup the API copies it to `chroma_db/` if there is no database yet, so the demo has something to query without re-embedding the paper. After changing the sample PDF, the chunking or the embedding model, run `python build_prebuilt.py` and commit the `prebuilt_db/` folder.
 
 ---
 
@@ -156,7 +156,7 @@ On startup the API indexes the sample paper in `sample_data/` in a background th
 
 ## Limitations
 
-- **Free-tier hosting**: the server sleeps after about 15 minutes idle, and its disk is wiped on restart. Uploaded documents and the index do not persist, and the sample is re-indexed on every cold start.
+- **Free-tier hosting**: the server sleeps after about 15 minutes idle, and its disk is wiped on restart. Uploaded documents do not persist, so after a restart only the sample paper is available.
 - **Heading detection is a regex** (ALL-CAPS lines). It suits resumes and many papers, but it will miss other heading styles.
 - **Text PDFs only**: scanned PDFs and images are not supported (no OCR).
 - **Pages are split individually**, so a section that spans pages is chunked per page.
